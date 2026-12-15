@@ -102,3 +102,14 @@ OBSERVAÇÃO IMPORTANTE SOBRE O TESTE:
      botão recarregar > "Esvaziar cache e recarregar novamente",
      e rode o Lighthouse na aba anônima.
 ================================================================
+
+2026-12-15 — Personalização independente do catálogo
+- Criada a coleção empresas/perowba-sports/catalogoPersonalizacoes para separar campos editoriais dos dados oficiais sincronizados pelo Perowba Gestão.
+- Produtos vinculados permitem alterar nome comercial, marca exibida, categoria, descrição, condição, fotos e destaque sem sobrescrever SKU, preço, cor, tamanhos ou estoque oficiais.
+- A remoção de um produto vinculado agora despublica somente a vitrine; o produto e o estoque permanecem no Perowba Gestão.
+- Incluída ação para publicar novamente produtos removidos da vitrine.
+- Produtos despublicados não aparecem na página inicial, no catálogo nem na página de detalhes.
+- Fotos de produtos vinculados não são apagadas do Storage ao remover o item do catálogo.
+- Campos oficiais de produtos sincronizados ficam somente leitura no formulário administrativo.
+- Variações do produto organizadas em menu suspenso com contador de tamanhos.
+- Atualizadas as regras Firestore para leitura pública e escrita administrativa na coleção de personalizações.

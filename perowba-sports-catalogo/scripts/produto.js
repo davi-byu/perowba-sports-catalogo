@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const produto = await buscarProduto(EMPRESA_ID, produtoId);
 
-    if (!produto || produto.ativo === false) {
+    if (!produto || produto.ativo === false || produto._catalogoPublicado === false) {
       mostrarErro("Produto não encontrado ou indisponível.");
       return;
     }

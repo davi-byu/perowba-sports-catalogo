@@ -3,6 +3,7 @@ import {
   listarProdutos,
   salvarProduto,
   excluirProduto,
+  publicarProduto,
   enviarImagemProduto,
   excluirImagemProduto,
   entrarAdmin,
@@ -17,6 +18,7 @@ const TAMANHO_MAXIMO_IMAGEM = 5 * 1024 * 1024;
 let produtos = [];
 let fotosSelecionadas = [];
 let produtoEmEdicao = null;
+let produtoVinculadoEmEdicao = false;
 let salvando = false;
 let usuarioAutenticado = null;
 let observadorIniciado = false;
@@ -99,7 +101,7 @@ async function carregarProdutos() {
   `;
 
   try {
-    produtos = await listarProdutos(EMPRESA_ID);
+    produtos = await listarProdutos(EMPRESA_ID, { incluirNaoPublicados: true });
     renderizarProdutos();
   } catch (erro) {
     console.error("Erro ao carregar produtos:", erro);
@@ -152,6 +154,8 @@ function renderizarProdutos() {
         <td>${celulaFoto}</td>
         <td>
           <strong>${escaparHTML(produto.nome)}</strong>
+          ${produto._catalogoPublicado === false ? '<br><small style="color:#b45309;font-weight:700">Fora do catálogo</small>' : ''}
+          ${produto._vinculadoGestao ? '<br><small>Vinculado ao Perowba Gestão</small>' : ''}
           <br><small>SKU: ${escaparHTML(produto.sku || "—")}</small>
         </td>
         <td>${escaparHTML(produto.categoria)}</td>
@@ -159,7 +163,9 @@ function renderizarProdutos() {
         <td>${obterEstoque(produto)}</td>
         <td>
           <button type="button" class="btn" data-action="edit" data-id="${escaparHTML(produto.id)}">Editar</button>
-          <button type="button" class="btn" data-action="delete" data-id="${escaparHTML(produto.id)}">Excluir</button>
+          ${produto._vinculadoGestao && produto._catalogoPublicado === false
+            ? `<button type="button" class="btn" data-action="publish" data-id="${escaparHTML(produto.id)}">Publicar</button>`
+            : `<button type="button" class="btn" data-action="delete" data-id="${escaparHTML(produto.id)}">${produto._vinculadoGestao ? 'Remover do catálogo' : 'Excluir'}</button>`}
         </td>
       </tr>
     `;
@@ -167,6 +173,12 @@ function renderizarProdutos() {
 }
 
 $("admin-search")?.addEventListener("input", renderizarProdutos);
+
+function atualizarContadorVariacoes() {
+  const quantidade = document.querySelectorAll("#variations-list .variation-row").length;
+  const contador = $("variation-count");
+  if (contador) contador.textContent = `${quantidade} ${quantidade === 1 ? "cadastrada" : "cadastradas"}`;
+}
 
 function adicionarVariacao(dados = {}) {
   const lista = $("variations-list");
@@ -222,9 +234,16 @@ function adicionarVariacao(dados = {}) {
 
   linha.querySelector(".remove-variation").addEventListener("click", () => {
     linha.remove();
+    atualizarContadorVariacoes();
   });
 
   lista.appendChild(linha);
+  const acordeao = $("variations-accordion");
+  if (acordeao) acordeao.open = true;
+  if (produtoVinculadoEmEdicao) {
+    linha.querySelectorAll("input, button").forEach(campo => { campo.disabled = true; });
+  }
+  atualizarContadorVariacoes();
 }
 
 function lerVariacoes() {
@@ -384,6 +403,12 @@ function editarProduto(id) {
   }
 
   produtoEmEdicao = produto.id;
+  produtoVinculadoEmEdicao = Boolean(produto._vinculadoGestao);
+
+  const avisoIntegracao = $("catalog-integration-notice");
+  if (avisoIntegracao) {
+    avisoIntegracao.hidden = !produtoVinculadoEmEdicao;
+  }
 
   $("edit-index").value = produto.id;
   $("p-nome").value = produto.nome || "";
@@ -424,6 +449,19 @@ function editarProduto(id) {
     });
   }
 
+  const acordeaoVariacoes = $("variations-accordion");
+  if (acordeaoVariacoes) acordeaoVariacoes.open = false;
+
+  // Em produtos sincronizados, SKU, cor, preço e variações são apenas leitura:
+  // pertencem ao cadastro oficial do Perowba Gestão.
+  ["p-sku", "p-cor", "p-preco"].forEach(id => {
+    $(id).disabled = produtoVinculadoEmEdicao;
+  });
+  document.querySelectorAll("#variations-list input, #variations-list button")
+    .forEach(campo => { campo.disabled = produtoVinculadoEmEdicao; });
+  const botaoVariacao = $("add-variation");
+  if (botaoVariacao) botaoVariacao.disabled = produtoVinculadoEmEdicao;
+
   $("product-form").querySelector('[type="submit"]').textContent =
     "Salvar alterações";
 
@@ -434,7 +472,13 @@ function cancelarEdicao() {
   $("product-form").reset();
 
   produtoEmEdicao = null;
+  produtoVinculadoEmEdicao = false;
   $("edit-index").value = "-1";
+  const avisoIntegracao = $("catalog-integration-notice");
+  if (avisoIntegracao) avisoIntegracao.hidden = true;
+  ["p-sku", "p-cor", "p-preco"].forEach(id => { $(id).disabled = false; });
+  const botaoVariacao = $("add-variation");
+  if (botaoVariacao) botaoVariacao.disabled = false;
 
   liberarFotosTemporarias();
   fotosSelecionadas = [];
@@ -442,6 +486,8 @@ function cancelarEdicao() {
 
   $("variations-list").replaceChildren();
   adicionarVariacao();
+  const acordeaoVariacoes = $("variations-accordion");
+  if (acordeaoVariacoes) acordeaoVariacoes.open = false;
 
   $("product-form").querySelector('[type="submit"]').textContent =
     "Salvar produto";
@@ -503,60 +549,65 @@ async function handleSubmit(evento) {
 
   if (!formulario.reportValidity()) return;
 
-  const variacoes = lerVariacoes();
+  const produtoVinculado = Boolean(produtoVinculadoEmEdicao);
+  const variacoes = produtoVinculado ? [] : lerVariacoes();
 
-  if (!variacoes.length) {
-    mostrarMensagem("Adicione pelo menos um tamanho.");
-    return;
-  }
-
+  // Produtos vinculados ao Gestão têm SKU, preço, cor, tamanhos e estoque
+  // protegidos. Não bloqueamos a edição de nome/fotos por campos oficiais.
   const sku = $("p-sku").value.trim().toUpperCase();
   const cor = $("p-cor").value.trim();
 
-  if (!sku || !cor) {
-    mostrarMensagem("Informe o SKU e a cor do produto.");
-    return;
-  }
+  if (!produtoVinculado) {
+    if (!variacoes.length) {
+      mostrarMensagem("Adicione pelo menos um tamanho.");
+      return;
+    }
 
-  const skuDuplicado = produtos.some(item =>
-    String(item.sku || "").trim().toUpperCase() === sku &&
-    item.id !== produtoEmEdicao
-  );
+    if (!sku || !cor) {
+      mostrarMensagem("Informe o SKU e a cor do produto.");
+      return;
+    }
 
-  if (skuDuplicado) {
-    mostrarMensagem("Já existe outro produto com esse SKU no Perowba Sports.");
-    return;
-  }
+    const skuDuplicado = produtos.some(item =>
+      String(item.sku || "").trim().toUpperCase() === sku &&
+      item.id !== produtoEmEdicao
+    );
 
-  const tamanhosRepetidos = variacoes.some((item, indice) =>
-    variacoes.findIndex(outro =>
-      outro.tamanho.toLocaleLowerCase("pt-BR") === item.tamanho.toLocaleLowerCase("pt-BR")
-    ) !== indice
-  );
+    if (skuDuplicado) {
+      mostrarMensagem("Já existe outro produto com esse SKU no Perowba Sports.");
+      return;
+    }
 
-  if (tamanhosRepetidos) {
-    mostrarMensagem("Não repita tamanhos. Cada tamanho deve ter uma única quantidade de estoque.");
-    return;
-  }
+    const tamanhosRepetidos = variacoes.some((item, indice) =>
+      variacoes.findIndex(outro =>
+        outro.tamanho.toLocaleLowerCase("pt-BR") === item.tamanho.toLocaleLowerCase("pt-BR")
+      ) !== indice
+    );
 
-  const variacaoInvalida = variacoes.some(variacao =>
-    !variacao.tamanho ||
-    !Number.isFinite(variacao.preco) ||
-    variacao.preco < 0 ||
-    !Number.isInteger(variacao.estoque) ||
-    variacao.estoque < 0
-  );
+    if (tamanhosRepetidos) {
+      mostrarMensagem("Não repita tamanhos. Cada tamanho deve ter uma única quantidade de estoque.");
+      return;
+    }
 
-  if (variacaoInvalida) {
-    mostrarMensagem("Confira os tamanhos, preços e estoques.");
-    return;
-  }
+    const variacaoInvalida = variacoes.some(variacao =>
+      !variacao.tamanho ||
+      !Number.isFinite(variacao.preco) ||
+      variacao.preco < 0 ||
+      !Number.isInteger(variacao.estoque) ||
+      variacao.estoque < 0
+    );
 
-  const precoBase = Number($("p-preco").value);
+    if (variacaoInvalida) {
+      mostrarMensagem("Confira os tamanhos, preços e estoques.");
+      return;
+    }
 
-  if (!Number.isFinite(precoBase) || precoBase < 0) {
-    mostrarMensagem("Informe um preço base válido.");
-    return;
+    const precoBase = Number($("p-preco").value);
+
+    if (!Number.isFinite(precoBase) || precoBase < 0) {
+      mostrarMensagem("Informe um preço base válido.");
+      return;
+    }
   }
 
   salvando = true;
@@ -572,7 +623,18 @@ async function handleSubmit(evento) {
     const imagemPrincipal =
       imagens.find(imagem => imagem.principal) || imagens[0] || null;
 
-    const produto = {
+    const produto = produtoVinculado ? {
+      // Somente campos editoriais: não envia preço, SKU, cor ou estoque.
+      nome: $("p-nome").value.trim(),
+      categoria: $("p-categoria").value.trim(),
+      marca: $("p-marca").value.trim(),
+      condicao: $("p-condicao").value,
+      descricao: $("p-descricao").value.trim(),
+      destaque: $("p-destaque").checked,
+      imagem: imagemPrincipal?.url || "",
+      imagemCaminho: imagemPrincipal?.caminho || null,
+      imagens
+    } : {
       nome: $("p-nome").value.trim(),
       categoria: $("p-categoria").value.trim(),
       marca: $("p-marca").value.trim(),
@@ -580,7 +642,7 @@ async function handleSubmit(evento) {
       cor,
       condicao: $("p-condicao").value,
       descricao: $("p-descricao").value.trim(),
-      preco: precoBase,
+      preco: Number($("p-preco").value),
       variacoes,
       tamanhos: [...new Set(variacoes.map(item => item.tamanho))],
       cores: [cor],
@@ -623,9 +685,10 @@ async function apagarProduto(id) {
     return;
   }
 
-  if (!confirm(`Deseja realmente excluir "${produto.nome}"?`)) {
-    return;
-  }
+  const mensagemConfirmacao = produto._vinculadoGestao
+    ? `Remover "${produto.nome}" somente do catálogo Perowba Sports? O cadastro e o estoque continuarão no Perowba Gestão.`
+    : `Deseja realmente excluir "${produto.nome}" do Perowba Sports?`;
+  if (!confirm(mensagemConfirmacao)) return;
 
   if (!usuarioAutenticado || usuarioAutenticado.uid !== ADMIN_UID) {
     mostrarMensagem("Você não tem autorização para excluir produtos.");
@@ -635,6 +698,14 @@ async function apagarProduto(id) {
 
   try {
     await excluirProduto(EMPRESA_ID, id);
+
+    // Imagens de produtos sincronizados não são apagadas: podem pertencer
+    // ao cadastro oficial ou ser reutilizadas por outra apresentação.
+    if (produto._vinculadoGestao) {
+      await carregarProdutos();
+      mostrarMensagem("Produto removido somente do catálogo. O Perowba Gestão não foi alterado.");
+      return;
+    }
 
     const imagens = Array.isArray(produto.imagens)
       ? produto.imagens
@@ -660,10 +731,27 @@ async function apagarProduto(id) {
     }
 
     await carregarProdutos();
-    mostrarMensagem("Produto excluído do Firestore.");
+    mostrarMensagem("Produto excluído do Perowba Sports.");
   } catch (erro) {
     console.error("Erro ao excluir produto:", erro);
     mostrarMensagem("Não foi possível excluir o produto.");
+  }
+}
+
+async function republicarProduto(id) {
+  if (!usuarioAutenticado || usuarioAutenticado.uid !== ADMIN_UID) {
+    mostrarMensagem("Você não tem autorização para publicar produtos.");
+    mostrarLogin();
+    return;
+  }
+
+  try {
+    await publicarProduto(EMPRESA_ID, id);
+    await carregarProdutos();
+    mostrarMensagem("Produto publicado novamente no catálogo.");
+  } catch (erro) {
+    console.error("Erro ao republicar produto:", erro);
+    mostrarMensagem(erro.message || "Não foi possível publicar o produto.");
   }
 }
 
@@ -678,6 +766,8 @@ async function processarAcaoTabela(evento) {
     editarProduto(id);
   } else if (action === "delete") {
     await apagarProduto(id);
+  } else if (action === "publish") {
+    await republicarProduto(id);
   }
 }
 

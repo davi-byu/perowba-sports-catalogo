@@ -270,6 +270,11 @@
 
           <form id="product-form" class="contact-form">
             <input type="hidden" id="edit-index" value="-1">
+            <div id="catalog-integration-notice" class="integration-notice" hidden>
+              Este produto é sincronizado com o Perowba Gestão. Aqui você pode alterar nome comercial,
+              marca exibida, categoria, descrição, condição, fotos e destaque. SKU, cor, preço,
+              tamanhos e estoque continuam sob controle do Gestão.
+            </div>
 
             <div class="field">
               <label for="p-nome">Nome do produto</label>
@@ -326,13 +331,17 @@
             </div>
 
             <div class="field">
-              <label>Variações do produto</label>
-              <p>Cadastre somente os tamanhos e seus respectivos preços e estoques. A cor é definida no produto.</p>
-              <div id="variations-list"></div>
-
-              <button type="button" class="btn" id="add-variation">
-                + Adicionar variação
-              </button>
+              <details id="variations-accordion" class="variations-accordion">
+                <summary>
+                  <span>Variações do produto</span>
+                  <span class="variation-count" id="variation-count">0 cadastradas</span>
+                </summary>
+                <p>Cadastre somente os tamanhos e seus respectivos preços e estoques. A cor é definida no produto.</p>
+                <div id="variations-list"></div>
+                <button type="button" class="btn" id="add-variation">
+                  + Adicionar variação
+                </button>
+              </details>
             </div>
 
             <label>

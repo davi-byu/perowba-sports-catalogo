@@ -750,169 +750,200 @@ body.modal-open { overflow: hidden; }
     }
 }
 
+
+
 /* =========================================================
-   PEROWBA SPORTS — atualização visual moderna do catálogo
-   Mantém a estrutura e os componentes já existentes.
+   PEROWBA SPORTS — cards modernos mais compactos
+   Mantém o banner original do catálogo.
    ========================================================= */
-.catalog-hero-copy {
-  max-width: 760px;
-  padding: 22px 0 34px;
-}
-.catalog-eyebrow,
-.results-kicker {
-  display: inline-block;
-  color: var(--laranja);
-  font-size: .72rem;
-  font-weight: 900;
-  letter-spacing: .16em;
-}
-.page-head-banner {
-  min-height: 270px;
-  background:
-    radial-gradient(ellipse at 78% 45%, rgba(255, 106, 0, .25), transparent 34%),
-    linear-gradient(112deg, rgba(5, 5, 5, .97), rgba(17, 17, 17, .88)),
-    url("../imagens/banner-joao-pessoa.png") center 55% / cover no-repeat;
-}
-.page-head-banner h1 {
-  margin: 12px 0 10px;
-  max-width: 720px;
-  font-size: clamp(2.25rem, 5vw, 4rem);
-  line-height: 1.02;
-  letter-spacing: -.055em;
-  font-weight: 950;
-}
-.page-head-banner h1 span { color: var(--laranja); }
-.page-head-banner p {
-  max-width: 560px;
-  color: #d0d0d0;
-  font-size: 1rem;
-  line-height: 1.65;
-}
-.catalog-main { padding-bottom: 30px; }
-.filters {
-  padding: 20px;
-  gap: 14px;
-  border: 1px solid #ececec;
-  border-radius: 18px;
-  box-shadow: 0 16px 42px rgba(0, 0, 0, .09);
-}
-.filters .field label {
-  color: #454545;
-  font-size: .76rem;
-  letter-spacing: .015em;
-}
-.filters .field input,
-.filters .field select {
-  height: 46px;
-  border: 1px solid #e3e3e3;
-  border-radius: 11px;
-  color: #171717;
-  background-color: #fbfbfb;
-  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
-}
-.filters .field input:hover,
-.filters .field select:hover { border-color: #c9c9c9; }
-.filters .field input:focus,
-.filters .field select:focus {
-  border-color: var(--laranja);
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 106, 0, .13);
-}
-.toolbar {
-  align-items: center;
-  margin: 30px 0 18px;
-  gap: 14px;
-}
-.catalog-results { display: flex; flex-direction: column; gap: 3px; }
-.catalog-results .results-kicker { color: #888; font-size: .63rem; }
-#result-count { color: #222; font-size: .98rem; font-weight: 850; }
-.products-grid {
-  align-items: stretch;
-  gap: 18px;
-}
+.products-grid { align-items: stretch; gap: 18px; }
 .product-card {
-  border: 1px solid #e9e9e9;
-  border-radius: 16px;
-  box-shadow: 0 5px 18px rgba(0, 0, 0, .045);
+  border: 1px solid #e9e9e9; border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.045);
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .product-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(255, 106, 0, .45);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, .09);
+  transform: translateY(-3px); border-color: rgba(255,106,0,.45);
+  box-shadow: 0 12px 26px rgba(0,0,0,.085);
 }
 .product-img {
-  display: block;
+  display:block; width:100%; aspect-ratio:1.22 / 1; max-height:205px;
+  padding:9px; background:linear-gradient(145deg,#fff,#f6f6f6);
+}
+.product-img img { width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; }
+.product-info { padding:12px; gap:6px; }
+.product-brand { color:#858585; font-size:.66rem; letter-spacing:.09em; }
+.product-name {
+  display:block; padding:0; border:0; background:transparent; color:#171717;
+  text-align:left; line-height:1.28; font-size:.94rem; cursor:pointer;
+}
+.product-name:hover { color:var(--laranja-escuro); }
+.price { color:#111; font-size:1.12rem; letter-spacing:-.025em; }
+.stock { font-size:.72rem; font-weight:650; }
+.product-card-sizes { gap:4px; margin:3px 0 5px; }
+.sizes-label { font-size:11px; }
+.size-tag {
+  min-width:27px; padding:4px 6px; border-color:#e7e7e7; border-radius:6px;
+  background:#fafafa; color:#444; font-size:11px;
+}
+.card-actions { gap:7px; padding-top:5px; }
+.card-actions .btn { min-height:37px; padding:8px 9px; font-size:.80rem; }
+.icon-btn { min-width:39px; padding:8px; border-radius:10px; }
+.btn-whatsapp {
+  min-height:36px; margin-top:7px; padding:8px 10px;
+  border-radius:9px; font-size:.76rem;
+}
+.product-card :focus-visible, .filters :focus-visible, .toolbar a:focus-visible {
+  outline:3px solid rgba(255,106,0,.5); outline-offset:3px;
+}
+@media (max-width:768px) { .products-grid { gap:13px; } .product-img { max-height:190px; } }
+@media (max-width:420px) {
+  .products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .product-img { aspect-ratio:1.08 / 1; max-height:none; padding:7px; }
+  .product-info { padding:9px; gap:5px; }
+  .product-brand { font-size:.60rem; } .product-name { font-size:.82rem; }
+  .price { font-size:.98rem; }
+  .old-price { display:block; margin:2px 0 0; font-size:.70rem; }
+  .product-card-sizes { gap:3px; margin:2px 0 4px; }
+  .size-tag { min-width:24px; padding:3px 5px; font-size:10px; }
+  .card-actions { gap:5px; }
+  .card-actions .btn { min-height:35px; padding:7px 5px; font-size:.70rem; }
+  .icon-btn { min-width:34px; padding:6px; }
+  .btn-whatsapp { min-height:34px; padding:7px 5px; font-size:.66rem; }
+  .badge { top:7px; left:7px; padding:5px 6px; font-size:.58rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .product-card,.product-name,.filters .field input,.filters .field select { transition:none; }
+}
+
+
+/* =========================================================
+   PADRONIZACAO FINAL DOS CARDS — imagens e selo DESTAQUE
+   Mantem a foto inteira, sem deformar nem cortar o produto.
+   ========================================================= */
+.product-card {
+  position: relative;
+  min-width: 0;
+}
+.product-img {
   width: 100%;
-  aspect-ratio: 1 / 1;
-  padding: 12px;
-  background: linear-gradient(145deg, #fff, #f6f6f6);
+  height: 205px;
+  min-height: 205px;
+  aspect-ratio: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+  background: #f4f4f4;
 }
 .product-img img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  mix-blend-mode: multiply;
+  object-position: center;
+  background: #f4f4f4;
+  mix-blend-mode: normal;
+  transition: transform .25s ease;
 }
-.product-info { padding: 15px; gap: 9px; }
-.product-brand { color: #858585; font-size: .69rem; letter-spacing: .1em; }
-.product-name {
-  display: block;
-  padding: 0;
+.product-card:hover .product-img img { transform: scale(1.025); }
+.badge {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 5px 10px;
   border: 0;
-  background: transparent;
-  color: #171717;
-  text-align: left;
-  line-height: 1.35;
-  cursor: pointer;
-  transition: color .18s ease;
+  border-radius: 7px;
+  background: #ff6a00;
+  color: #111;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
 }
-.product-name:hover { color: var(--laranja-escuro); }
-.price { color: #111; font-size: 1.22rem; letter-spacing: -.025em; }
-.stock { font-size: .76rem; font-weight: 650; }
-.product-card-sizes { margin: 5px 0 8px; }
-.size-tag {
-  border-color: #e7e7e7;
-  border-radius: 6px;
-  background: #fafafa;
-  color: #444;
+.product-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
-.card-actions { gap: 8px; }
-.card-actions .btn { min-height: 42px; padding: 10px 12px; font-size: .86rem; }
-.icon-btn { min-width: 43px; border-radius: 11px; }
-.btn-whatsapp { min-height: 40px; border-radius: 10px; font-size: .82rem; }
-.product-card :focus-visible,
-.filters :focus-visible,
-.toolbar a:focus-visible {
-  outline: 3px solid rgba(255, 106, 0, .5);
-  outline-offset: 3px;
+.product-name {
+  min-height: 2.56em;
+  line-height: 1.28;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
+.card-actions { margin-top: auto; }
 @media (max-width: 768px) {
-  .page-head-banner { min-height: 225px; }
-  .catalog-hero-copy { padding: 18px 0 28px; }
-  .page-head-banner h1 { font-size: clamp(2rem, 8vw, 3rem); }
-  .filters { padding: 15px; }
-  .products-grid { gap: 13px; }
+  .product-img { height: 185px; min-height: 185px; }
+  .badge { top: 8px; left: 8px; min-height: 24px; padding: 5px 8px; font-size: 10px; }
 }
 @media (max-width: 420px) {
-  /* Cards médios: preserva duas colunas também em celulares menores. */
-  .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .product-info { padding: 10px; gap: 7px; }
-  .product-brand { font-size: .62rem; }
-  .product-name { font-size: .88rem; }
-  .price { font-size: 1.04rem; }
-  .old-price { display: block; margin: 2px 0 0; font-size: .72rem; }
-  .product-img { padding: 8px; }
-  .product-card-sizes { gap: 4px; }
-  .size-tag { min-width: 25px; padding: 4px 6px; font-size: 10px; }
-  .card-actions .btn { min-height: 38px; padding: 8px 7px; font-size: .76rem; }
-  .icon-btn { min-width: 38px; padding: 7px; }
-  .btn-whatsapp { padding: 9px 7px; font-size: .72rem; }
-  .badge { top: 7px; left: 7px; padding: 5px 6px; font-size: .58rem; }
+  .product-img { height: 155px; min-height: 155px; padding: 7px; }
+  .badge { top: 7px; left: 7px; min-height: 22px; padding: 4px 7px; font-size: 9px; }
+  .product-name { min-height: 2.56em; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .product-card,
-  .product-name,
-  .filters .field input,
-  .filters .field select { transition: none; }
+
+
+/* Painel administrativo: variações em menu suspenso e aviso de integração. */
+.variations-accordion {
+  border: 1px solid #dedede;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+}
+
+.variations-accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 800;
+}
+
+.variations-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.variations-accordion > summary::after {
+  content: "⌄";
+  color: #f97316;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.variations-accordion[open] > summary::after {
+  content: "⌃";
+}
+
+.variation-count {
+  margin-left: auto;
+  color: #666;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.integration-notice {
+  padding: 12px 14px;
+  border: 1px solid #f5c27a;
+  border-radius: 9px;
+  background: #fff8eb;
+  color: #744210;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.integration-notice[hidden] {
+  display: none;
 }

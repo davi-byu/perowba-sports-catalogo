@@ -42,6 +42,16 @@ service cloud.firestore {
         );
     }
 
+    // Personalizações editoriais do catálogo ficam separadas dos produtos
+    // oficiais. A sincronização do Perowba Gestão não escreve nesta coleção.
+    match /empresas/{empresaId}/catalogoPersonalizacoes/{produtoId} {
+      allow read: if empresaId == 'perowba-sports';
+      allow create, update: if empresaId == 'perowba-sports'
+        && administrador();
+      allow delete: if empresaId == 'perowba-sports'
+        && administrador();
+    }
+
     // Acesso administrativo a pedidos e movimentações, caso sejam usados
     // nestes caminhos dentro da empresa.
     match /empresas/{empresaId}/pedidos/{pedidoId} {
