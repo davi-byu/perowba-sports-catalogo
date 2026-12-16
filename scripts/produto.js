@@ -1,5 +1,5 @@
 
-import { buscarProduto } from "./firebase-service.js";
+import { buscarProduto, registrarVisualizacaoProduto } from "./firebase-service.js";
 
 const EMPRESA_ID = "perowba-sports";
 const IMAGEM_PADRAO = "imagens/produto-1.svg";
@@ -24,6 +24,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     renderizarProduto(produto);
+
+    // Conta também acessos diretos à página de detalhes do produto.
+    registrarVisualizacaoProduto(EMPRESA_ID, produtoId).catch(erro =>
+      console.warn("Não foi possível registrar a visualização do produto:", erro)
+    );
   } catch (erro) {
     console.error("Erro ao buscar produto no Firebase:", erro);
     mostrarErro("Não foi possível carregar este produto. Tente novamente.");

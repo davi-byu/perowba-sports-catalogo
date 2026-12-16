@@ -260,6 +260,30 @@
     </section>
 
     <main id="painel-admin" class="container" hidden>
+      <section class="admin-box" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <h2 style="margin-bottom:4px">Estatísticas de acesso</h2>
+            <p style="margin:0;color:#666">Acompanhamento dos visitantes da Perowba Sports.</p>
+          </div>
+          <button type="button" class="btn" id="refresh-analytics">Atualizar agora</button>
+        </div>
+        <div class="admin-grid" style="margin-top:16px">
+          <div class="notice" style="margin:0">
+            <small>Visitantes únicos hoje</small>
+            <strong id="analytics-today" style="display:block;font-size:2rem">—</strong>
+          </div>
+          <div class="notice" style="margin:0">
+            <small>Visitantes online agora</small>
+            <strong id="analytics-online" style="display:block;font-size:2rem;color:#16803c">—</strong>
+          </div>
+        </div>
+        <h3 style="margin:20px 0 8px">Produtos mais visualizados</h3>
+        <div id="analytics-top-products" aria-live="polite" style="display:grid;gap:8px">
+          <p style="color:#666">Carregando estatísticas...</p>
+        </div>
+        <p id="analytics-updated" style="font-size:.8rem;color:#777;margin:12px 0 0">Atualização automática a cada 30 segundos.</p>
+      </section>
       <div class="admin-grid">
         <section class="admin-box">
           <div class="notice">

@@ -8,7 +8,8 @@ import {
   excluirImagemProduto,
   entrarAdmin,
   sairAdmin,
-  observarAutenticacao
+  observarAutenticacao,
+  obterEstatisticasAcesso
 } from "./firebase-service.js";
 
 const EMPRESA_ID = "perowba-sports";
@@ -22,6 +23,7 @@ let produtoVinculadoEmEdicao = false;
 let salvando = false;
 let usuarioAutenticado = null;
 let observadorIniciado = false;
+let intervaloEstatisticas = null;
 
 const $ = id => document.getElementById(id);
 
@@ -69,6 +71,39 @@ function obterEstoque(produto) {
   }
 
   return Number(produto.estoque || 0);
+}
+
+async function carregarEstatisticasAcesso() {
+  const hoje = $("analytics-today");
+  const online = $("analytics-online");
+  const lista = $("analytics-top-products");
+  if (!hoje || !online || !lista) return;
+
+  try {
+    const estatisticas = await obterEstatisticasAcesso(EMPRESA_ID);
+    hoje.textContent = String(estatisticas.visitantesHoje);
+    online.textContent = String(estatisticas.online);
+
+    const nomesProdutos = new Map(produtos.map(produto => [produto.id, produto.nome]));
+    if (!estatisticas.produtosMaisVisitados.length) {
+      lista.innerHTML = '<p style="color:#666">Ainda não há visualizações registradas.</p>';
+    } else {
+      lista.innerHTML = estatisticas.produtosMaisVisitados.map((item, indice) => `
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 11px;border:1px solid #e5e5e5;border-radius:8px">
+          <span><strong>${indice + 1}.</strong> ${escaparHTML(nomesProdutos.get(item.id) || "Produto indisponível")}</span>
+          <strong>${item.visualizacoes.toLocaleString("pt-BR")} visualizações</strong>
+        </div>
+      `).join("");
+    }
+
+    const atualizado = $("analytics-updated");
+    if (atualizado) {
+      atualizado.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}. Atualização automática a cada 30 segundos.`;
+    }
+  } catch (erro) {
+    console.error("Erro ao carregar estatísticas de acesso:", erro);
+    lista.innerHTML = '<p style="color:#b91c1c">Não foi possível carregar as estatísticas. Verifique as regras do Firestore e a autenticação anônima.</p>';
+  }
 }
 
 function mostrarLogin() {
@@ -881,6 +916,9 @@ function acompanharAutenticacao() {
 
     mostrarPainel();
     await carregarProdutos();
+    await carregarEstatisticasAcesso();
+    if (intervaloEstatisticas) clearInterval(intervaloEstatisticas);
+    intervaloEstatisticas = setInterval(carregarEstatisticasAcesso, 30_000);
   });
 }
 
@@ -900,6 +938,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("admin-table").addEventListener("click", processarAcaoTabela);
   $("export-products").addEventListener("click", exportarProdutosParaMigracao);
+  $("refresh-analytics")?.addEventListener("click", carregarEstatisticasAcesso);
 
   $("reset-admin").addEventListener("click", () => {
     mostrarMensagem(

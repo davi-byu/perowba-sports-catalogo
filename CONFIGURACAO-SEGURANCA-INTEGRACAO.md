@@ -66,3 +66,17 @@ firebase deploy --project perowba-sports --only firestore:rules
 O comando `Test-Path` deve retornar `True`. Se retornar `False`, ainda não está na pasta que contém `firebase.json`.
 
 A publicação acima altera somente as regras do Firestore do projeto `perowba-sports`. Não publica Hosting, não altera `perowba-finance` e não altera os dados do Perowba Gestão.
+
+
+## Estatísticas de visitantes e popularidade do catálogo
+
+As métricas usam Firebase Authentication anônimo. No Console do Firebase do projeto `perowba-sports`:
+
+1. Acesse **Authentication > Sign-in method**.
+2. Ative **Anonymous (Anônimo)** e salve.
+3. Publique as regras atualizadas de `firebase/firestore.rules` no Firestore.
+4. Publique novamente o site.
+
+O catálogo registra uma visualização ao abrir a página de um produto (uma vez por produto por aba/sessão). A ordenação padrão prioriza os produtos mais visualizados; empates recebem uma ordem rotativa diária. O painel mostra visitantes únicos por UID anônimo no dia, presença recente (janela de 2 minutos) e os cinco produtos mais visualizados.
+
+Observação: visitantes únicos representam navegadores/dispositivos com sessão anônima persistente, não pessoas identificadas. A presença online é uma estimativa baseada em atividade recente; pode levar até 2 minutos para um visitante desconectado deixar de aparecer.

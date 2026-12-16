@@ -1,4 +1,4 @@
-import { listarProdutos } from "./firebase-service.js";
+import { listarProdutos, registrarVisualizacaoProduto } from "./firebase-service.js";
 
 const EMPRESA_ID = "perowba-sports";
 
@@ -63,6 +63,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       // Reutiliza a função de abertura, se o catálogo a disponibilizar.
       if (typeof window.abrirDetalhesProduto === "function") {
+        registrarVisualizacaoProduto(EMPRESA_ID, idProduto).catch(erro =>
+          console.warn("Não foi possível registrar o clique no produto:", erro)
+        );
         window.abrirDetalhesProduto(produto);
         return;
       }

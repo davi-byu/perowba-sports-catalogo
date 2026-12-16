@@ -1,8 +1,9 @@
-import { listarProdutos } from "./firebase-service.js";
+import { listarProdutos, listarMetricasProdutos, registrarVisualizacaoProduto } from "./firebase-service.js";
 
 const EMPRESA_ID = "perowba-sports";
 
 let products = [];
+let metricasProdutos = new Map();
 let produtoModalAtual = null;
 let variacaoModalAtual = 0;
 
@@ -134,11 +135,24 @@ function render() {
   }
 
   if (state.ordem === "destaques") {
-    lista.sort(
-      (a, b) =>
-        Number(Boolean(b.destaque)) -
-        Number(Boolean(a.destaque))
-    );
+    // Popularidade real primeiro; em caso de empate, os destaques têm
+    // prioridade e a ordem muda diariamente para dar rotatividade ao catálogo.
+    const dia = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    const rotacaoDiaria = produto => {
+      const texto = `${dia}:${produto.id || produto.nome || "produto"}`;
+      let hash = 0;
+      for (let i = 0; i < texto.length; i++) hash = (hash * 31 + texto.charCodeAt(i)) >>> 0;
+      return hash;
+    };
+    lista.sort((a, b) => {
+      const viewsA = metricasProdutos.get(a.id) || 0;
+      const viewsB = metricasProdutos.get(b.id) || 0;
+      return (viewsB - viewsA) ||
+        (Number(Boolean(b.destaque)) - Number(Boolean(a.destaque))) ||
+        (rotacaoDiaria(a) - rotacaoDiaria(b));
+    });
   }
 
   if (lista.length && typeof window.productCard === "function") {
@@ -605,10 +619,17 @@ async function carregarCatalogo() {
   count.textContent = "Carregando produtos do banco de dados...";
 
   try {
-    const dados = await listarProdutos(EMPRESA_ID);
+    const [dados, metricas] = await Promise.all([
+      listarProdutos(EMPRESA_ID),
+      listarMetricasProdutos(EMPRESA_ID).catch(erro => {
+        console.warn("Não foi possível carregar a popularidade dos produtos:", erro);
+        return [];
+      })
+    ]);
 
     products = (Array.isArray(dados) ? dados : [])
       .filter(produto => produto.ativo !== false);
+    metricasProdutos = new Map(metricas.map(item => [item.id, item.visualizacoes]));
 
     preencherFiltro(
       document.getElementById("categoria"),
@@ -713,6 +734,9 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       if (produto) {
+        registrarVisualizacaoProduto(EMPRESA_ID, produto.id).catch(erro =>
+          console.warn("Não foi possível registrar o clique no produto:", erro)
+        );
         abrirModal(produto);
       } else {
         console.error("Produto não encontrado:", id);
@@ -732,7 +756,12 @@ document.addEventListener("DOMContentLoaded", () => {
           String(botaoDetalhes.dataset.productId)
       );
 
-      if (produto) abrirModal(produto);
+      if (produto) {
+        registrarVisualizacaoProduto(EMPRESA_ID, produto.id).catch(erro =>
+          console.warn("Não foi possível registrar o clique no produto:", erro)
+        );
+        abrirModal(produto);
+      }
       return;
     }
 

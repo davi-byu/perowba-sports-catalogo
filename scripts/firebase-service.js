@@ -13,7 +13,8 @@ import {
   deleteDoc,
   query,
   orderBy,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 // Auth e Storage passam a ser carregados sob demanda (import dinâmico),
@@ -21,16 +22,23 @@ import {
 // SDKs que não utilizam — reduz o tempo de bloqueio da página.
 let moduloAuth = null;
 let auth = null;
+let carregamentoAuth = null;
+let sessaoAnonimaPromise = null;
 
 async function carregarAuth() {
-  if (!moduloAuth) {
-    moduloAuth = await import(
+  if (moduloAuth) return moduloAuth;
+  if (!carregamentoAuth) {
+    carregamentoAuth = import(
       "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js"
-    );
-    auth = moduloAuth.getAuth(app);
+    ).then(modulo => {
+      moduloAuth = modulo;
+      auth = modulo.getAuth(app);
+      return moduloAuth;
+    }).finally(() => {
+      carregamentoAuth = null;
+    });
   }
-
-  return moduloAuth;
+  return carregamentoAuth;
 }
 
 let moduloStorage = null;
@@ -490,6 +498,140 @@ export async function registrarPedido(empresaId, pedido) {
     status: "recebido",
     criadoEm: serverTimestamp()
   });
+}
+
+// -----------------------------------------------------------------------------
+// Métricas públicas do catálogo (visitantes, presença e visualizações).
+// Os visitantes usam autenticação anônima do Firebase; não precisam criar conta.
+// -----------------------------------------------------------------------------
+function estatisticasRef(empresaId, nomeColecao) {
+  return collection(db, "empresas", validarEmpresa(empresaId), nomeColecao);
+}
+
+function dataLocalBrasil() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+}
+
+async function obterUsuarioParaMetricas() {
+  const modulo = await carregarAuth();
+  if (auth.currentUser) return auth.currentUser;
+
+  // Compartilha a mesma inicialização entre analytics.js e cliques rápidos
+  // nos produtos, evitando tentativas simultâneas de login anônimo.
+  if (!sessaoAnonimaPromise) {
+    sessaoAnonimaPromise = modulo.signInAnonymously(auth)
+      .then(resultado => resultado.user)
+      .finally(() => { sessaoAnonimaPromise = null; });
+  }
+
+  const usuario = await sessaoAnonimaPromise;
+  if (!usuario) {
+    throw new Error("Não foi possível iniciar a sessão anônima de métricas.");
+  }
+  return usuario;
+}
+
+export async function registrarAcessoVisitante(empresaId) {
+  const usuario = await obterUsuarioParaMetricas();
+  const dia = dataLocalBrasil();
+  const visitanteRef = doc(
+    db,
+    "empresas", validarEmpresa(empresaId),
+    "estatisticasAcesso", dia,
+    "visitantes", usuario.uid
+  );
+  await setDoc(visitanteRef, { visitadoEm: serverTimestamp() }, { merge: true });
+  return usuario.uid;
+}
+
+export async function atualizarPresencaVisitante(empresaId) {
+  const usuario = await obterUsuarioParaMetricas();
+  const presencaRef = doc(
+    db,
+    "empresas", validarEmpresa(empresaId),
+    "visitantesOnline", usuario.uid
+  );
+  await setDoc(presencaRef, { ultimaAtividade: serverTimestamp() }, { merge: true });
+  return async () => {
+    try {
+      await deleteDoc(presencaRef);
+    } catch (erro) {
+      console.warn("Não foi possível encerrar a presença imediatamente:", erro);
+    }
+  };
+}
+
+export async function registrarVisualizacaoProduto(empresaId, produtoId) {
+  if (!produtoId) return;
+  const usuario = await obterUsuarioParaMetricas();
+  const metricasRef = doc(
+    db,
+    "empresas", validarEmpresa(empresaId),
+    "estatisticasProdutos", String(produtoId)
+  );
+
+  await runTransaction(db, async transacao => {
+    const snapshot = await transacao.get(metricasRef);
+    const visualizacoes = snapshot.exists()
+      ? Number(snapshot.data().visualizacoes || 0)
+      : 0;
+    transacao.set(metricasRef, {
+      visualizacoes: visualizacoes + 1,
+      atualizadoEm: serverTimestamp()
+    }, { merge: true });
+  });
+}
+
+export async function listarMetricasProdutos(empresaId) {
+  const snapshot = await getDocs(estatisticasRef(empresaId, "estatisticasProdutos"));
+  return snapshot.docs.map(item => ({
+    id: item.id,
+    visualizacoes: Number(item.data().visualizacoes || 0)
+  }));
+}
+
+export async function obterEstatisticasAcesso(empresaId) {
+  const dia = dataLocalBrasil();
+  const raiz = ["empresas", validarEmpresa(empresaId)];
+  const visitantesHojeRef = collection(
+    db, ...raiz, "estatisticasAcesso", dia, "visitantes"
+  );
+  const onlineRef = collection(db, ...raiz, "visitantesOnline");
+  const metricasRef = collection(db, ...raiz, "estatisticasProdutos");
+
+  const [visitantesSnapshot, onlineSnapshot, metricasSnapshot] = await Promise.all([
+    getDocs(visitantesHojeRef),
+    getDocs(onlineRef),
+    getDocs(metricasRef)
+  ]);
+
+  const agora = Date.now();
+  const limiteOnline = 2 * 60 * 1000;
+  const online = onlineSnapshot.docs.filter(item => {
+    const atividade = item.data().ultimaAtividade;
+    return atividade && typeof atividade.toMillis === "function" &&
+      agora - atividade.toMillis() <= limiteOnline;
+  }).length;
+
+  const produtosMaisVisitados = metricasSnapshot.docs
+    .map(item => ({
+      id: item.id,
+      visualizacoes: Number(item.data().visualizacoes || 0)
+    }))
+    .sort((a, b) => b.visualizacoes - a.visualizacoes)
+    .slice(0, 5);
+
+  return {
+    dia,
+    visitantesHoje: visitantesSnapshot.size,
+    online,
+    produtosMaisVisitados
+  };
 }
 
 export async function entrarAdmin(email, senha) {

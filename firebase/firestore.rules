@@ -52,6 +52,48 @@ service cloud.firestore {
         && administrador();
     }
 
+    // Métricas de popularidade: leitura pública para ordenar o catálogo.
+    // A escrita exige sessão autenticada (anônima ou administrativa) e só
+    // permite criar/incrementar o contador em uma unidade por operação.
+    match /empresas/{empresaId}/estatisticasProdutos/{produtoId} {
+      allow read: if empresaId == 'perowba-sports';
+      allow create: if empresaId == 'perowba-sports'
+        && request.auth != null
+        && request.resource.data.keys().hasOnly(['visualizacoes', 'atualizadoEm'])
+        && request.resource.data.visualizacoes == 1
+        && request.resource.data.atualizadoEm == request.time;
+      allow update: if empresaId == 'perowba-sports'
+        && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visualizacoes', 'atualizadoEm'])
+        && request.resource.data.visualizacoes == resource.data.visualizacoes + 1
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if empresaId == 'perowba-sports' && administrador();
+    }
+
+    // Um documento por usuário anônimo e por dia: visitantes únicos diários.
+    match /empresas/{empresaId}/estatisticasAcesso/{dia}/visitantes/{uid} {
+      allow read: if empresaId == 'perowba-sports' && administrador();
+      allow create, update: if empresaId == 'perowba-sports'
+        && request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['visitadoEm'])
+        && request.resource.data.visitadoEm == request.time;
+      allow delete: if false;
+    }
+
+    // Presença temporária. O painel considera online atividade nos últimos 2 min.
+    match /empresas/{empresaId}/visitantesOnline/{uid} {
+      allow read: if empresaId == 'perowba-sports' && administrador();
+      allow create, update: if empresaId == 'perowba-sports'
+        && request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ultimaAtividade'])
+        && request.resource.data.ultimaAtividade == request.time;
+      allow delete: if empresaId == 'perowba-sports'
+        && request.auth != null
+        && request.auth.uid == uid;
+    }
+
     // Acesso administrativo a pedidos e movimentações, caso sejam usados
     // nestes caminhos dentro da empresa.
     match /empresas/{empresaId}/pedidos/{pedidoId} {
