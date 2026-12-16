@@ -9,8 +9,69 @@
 <title>Contato | Perowba Sports</title>
 <link rel="icon" href="imagens/logo-perowba-96.webp">
 <link rel="stylesheet" href="estilos/style.css">
+
+  <style id="perowba-page-experience-style">
+    #perowba-loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #ffffff;
+      color: #171717;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity .28s ease, visibility .28s ease;
+    }
+    #perowba-loading-screen.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #perowba-loading-screen .loading-mark {
+      width: 54px;
+      height: 54px;
+      border: 5px solid #ffe1cc;
+      border-top-color: #ff6a00;
+      border-radius: 50%;
+      animation: perowba-loading-spin .8s linear infinite;
+    }
+    #perowba-loading-screen .loading-brand {
+      font: 800 1rem/1.2 system-ui, sans-serif;
+      letter-spacing: .12em;
+    }
+    #perowba-loading-screen .loading-message {
+      margin: 0;
+      color: #666;
+      font: 500 .9rem/1.4 system-ui, sans-serif;
+    }
+    @keyframes perowba-loading-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #perowba-loading-screen .loading-mark {
+        animation-duration: 2s;
+      }
+      #perowba-loading-screen {
+        transition: none;
+      }
+    }
+  </style>
+
+  <script src="scripts/page-experience.js" defer></script>
+
+  <script src="scripts/android-back-navigation.js" defer></script>
 </head>
 <body>
+  <div id="perowba-loading-screen" role="status" aria-live="polite" aria-label="Carregando página">
+    <div class="loading-mark" aria-hidden="true"></div>
+    <div class="loading-brand">PEROWBA SPORTS</div>
+    <p class="loading-message">Carregando, aguarde...</p>
+  </div>
+
 <div id="toast" class="toast"></div>
 <header>
   <div class="topbar"><div class="container"><span>🔥 Ofertas esportivas e atendimento pelo WhatsApp</span><span>📍 João Pessoa - PB</span></div></div>
